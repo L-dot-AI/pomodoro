@@ -26,24 +26,7 @@
       <section class="presets" aria-label="Presets">
         <fieldset class="fieldset">
           <legend class="legend">Minutes</legend>
-          <div class="presetRow" id="presetRow">
-            <label class="preset">
-              <input type="radio" name="preset" value="5" />
-              5
-            </label>
-            <label class="preset">
-              <input type="radio" name="preset" value="15" />
-              15
-            </label>
-            <label class="preset">
-              <input type="radio" name="preset" value="25" checked />
-              25
-            </label>
-            <label class="preset">
-              <input type="radio" name="preset" value="45" />
-              45
-            </label>
-          </div>
+          <div class="presetRow" id="presetRow"></div>
         </fieldset>
       </section>
 
@@ -58,6 +41,11 @@
       </p>
     </main>
 
+    <script src="presets.js"></script>
+    <script src="format.js"></script>
+    <script src="scheduler.js"></script>
+    <script src="timer-core.js"></script>
+    <script src="pomodoro-controller.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

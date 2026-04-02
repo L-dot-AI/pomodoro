@@ -5,19 +5,43 @@ const pauseBtn = document.getElementById("pauseBtn");
 const resetBtn = document.getElementById("resetBtn");
 const presetRow = document.getElementById("presetRow");
 
-/** @type {number | null} */
-let tickHandle = null;
-let isRunning = false;
-let isDone = false;
+const scheduler = window.Scheduler.createScheduler();
 
-let remainingMs = getSelectedPresetMinutes() * 60_000;
-let endTimeMs = 0;
+const timer = new window.TimerCore.CountdownTimer({ now: () => scheduler.timeNowMs() });
+mountPresets();
+timer.reset(getSelectedPresetMinutes() * 60_000);
+const controller = window.PomodoroController.createPomodoroController({
+  timer,
+  formatMmSs: window.Format.formatMmSs,
+});
 
 function getSelectedPresetMinutes() {
   const checked = /** @type {HTMLInputElement | null} */ (
     document.querySelector('input[name="preset"]:checked')
   );
-  return checked ? Number(checked.value) : 25;
+  return checked ? Number(checked.value) : window.Presets.DEFAULT_PRESET_MINUTES;
+}
+
+function mountPresets() {
+  const { PRESET_MINUTES, DEFAULT_PRESET_MINUTES } = window.Presets;
+
+  const safePresets = Array.isArray(PRESET_MINUTES) ? PRESET_MINUTES : [];
+  presetRow.innerHTML = "";
+
+  for (const minutes of safePresets) {
+    const label = document.createElement("label");
+    label.className = "preset";
+
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "preset";
+    input.value = String(minutes);
+    input.checked = minutes === DEFAULT_PRESET_MINUTES;
+
+    label.append(input);
+    label.append(` ${minutes}`);
+    presetRow.append(label);
+  }
 }
 
 function setPresetsEnabled(enabled) {
@@ -26,93 +50,59 @@ function setPresetsEnabled(enabled) {
 }
 
 function setButtons() {
-  startBtn.disabled = isRunning || isDone;
-  pauseBtn.disabled = !isRunning;
-}
-
-function formatTime(ms) {
-  const totalSeconds = Math.ceil(ms / 1000);
-  const clamped = Math.max(0, totalSeconds);
-  const minutes = Math.floor(clamped / 60);
-  const seconds = clamped % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  const vm = controller.viewModel();
+  startBtn.disabled = !vm.startEnabled;
+  pauseBtn.disabled = !vm.pauseEnabled;
 }
 
 function render() {
-  timeDisplay.classList.toggle("running", isRunning && !isDone);
-  timeDisplay.classList.toggle("done", isDone);
+  const vm = controller.viewModel();
 
-  if (isDone) {
-    timeDisplay.textContent = "Done";
-    subStatus.textContent = "Timer finished.";
-    subStatus.setAttribute("aria-hidden", "false");
-    return;
-  }
+  timeDisplay.classList.toggle("running", vm.isRunning && !vm.isDone);
+  timeDisplay.classList.toggle("done", vm.isDone);
 
-  timeDisplay.textContent = formatTime(remainingMs);
-
-  if (isRunning) {
-    subStatus.textContent = "Running...";
-    subStatus.setAttribute("aria-hidden", "false");
-  } else {
-    subStatus.textContent = "";
-    subStatus.setAttribute("aria-hidden", "true");
-  }
+  timeDisplay.textContent = vm.displayText;
+  subStatus.textContent = vm.subStatus;
+  subStatus.setAttribute("aria-hidden", vm.subStatus ? "false" : "true");
 }
 
 function stopTick() {
-  if (tickHandle !== null) {
-    window.clearInterval(tickHandle);
-    tickHandle = null;
-  }
+  scheduler.stop();
 }
 
 function tick() {
-  const now = Date.now();
-  remainingMs = Math.max(0, endTimeMs - now);
-
-  if (remainingMs <= 0) {
+  controller.tick();
+  if (timer.isDone()) {
     stopTick();
-    isRunning = false;
-    isDone = true;
-    setPresetsEnabled(true);
-    setButtons();
-    render();
-    return;
   }
-
+  setPresetsEnabled(controller.viewModel().presetsEnabled);
+  setButtons();
   render();
 }
 
 function start() {
-  if (isRunning || isDone) return;
-  isRunning = true;
-  endTimeMs = Date.now() + remainingMs;
-
-  setPresetsEnabled(false);
+  controller.start();
+  setPresetsEnabled(controller.viewModel().presetsEnabled);
   setButtons();
   render();
 
   stopTick();
-  tickHandle = window.setInterval(tick, 200);
+  scheduler.startEvery(200, tick);
 }
 
 function pause() {
-  if (!isRunning) return;
+  if (!timer.isRunning()) return;
   stopTick();
-  isRunning = false;
-  remainingMs = Math.max(0, endTimeMs - Date.now());
-  setPresetsEnabled(true);
+  controller.pause();
+  setPresetsEnabled(controller.viewModel().presetsEnabled);
   setButtons();
   render();
 }
 
 function reset() {
   stopTick();
-  isRunning = false;
-  isDone = false;
-  remainingMs = getSelectedPresetMinutes() * 60_000;
-  setPresetsEnabled(true);
+  controller.resetToPresetMinutes(getSelectedPresetMinutes());
+  setPresetsEnabled(controller.viewModel().presetsEnabled);
   setButtons();
   render();
 }
@@ -122,10 +112,7 @@ pauseBtn.addEventListener("click", pause);
 resetBtn.addEventListener("click", reset);
 
 presetRow.addEventListener("change", () => {
-  if (isRunning) return;
-  if (!isDone) {
-    remainingMs = getSelectedPresetMinutes() * 60_000;
-  }
+  controller.setPresetMinutes(getSelectedPresetMinutes());
   render();
 });
 
