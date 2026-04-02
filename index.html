@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pomodoro (POC)</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app" aria-label="Pomodoro timer">
+      <h1 class="title">Pomodoro</h1>
+
+      <section class="timer" aria-label="Timer">
+        <div
+          id="timeDisplay"
+          class="time"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          25:00
+        </div>
+        <div id="subStatus" class="substatus" aria-hidden="true"></div>
+      </section>
+
+      <section class="presets" aria-label="Presets">
+        <fieldset class="fieldset">
+          <legend class="legend">Minutes</legend>
+          <div class="presetRow" id="presetRow">
+            <label class="preset">
+              <input type="radio" name="preset" value="5" />
+              5
+            </label>
+            <label class="preset">
+              <input type="radio" name="preset" value="15" />
+              15
+            </label>
+            <label class="preset">
+              <input type="radio" name="preset" value="25" checked />
+              25
+            </label>
+            <label class="preset">
+              <input type="radio" name="preset" value="45" />
+              45
+            </label>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="controls" aria-label="Controls">
+        <button id="startBtn" class="btn primary" type="button">Start</button>
+        <button id="pauseBtn" class="btn" type="button" disabled>Pause</button>
+        <button id="resetBtn" class="btn" type="button">Reset</button>
+      </section>
+
+      <p class="hint">
+        Tip: presets are locked while running.
+      </p>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
